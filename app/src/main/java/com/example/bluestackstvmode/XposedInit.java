@@ -32,7 +32,8 @@ public class XposedInit implements IXposedHookLoadPackage {
                     new Handler(Looper.getMainLooper()).post(new Runnable() {
                         @Override
                         public void run() {
-                            Toast.makeText(app, "TV Mode Activated", Toast.LENGTH_LONG).show();
+                            CharSequence appName = app.getPackageManager().getApplicationLabel(app.getApplicationInfo());
+                            Toast.makeText(app, "TV Mode Activated for " + appName, Toast.LENGTH_LONG).show();
                         }
                     });
                 }
