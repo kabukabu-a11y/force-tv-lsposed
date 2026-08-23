@@ -1,0 +1,29 @@
+plugins {
+    // Explicitly declaring the version here bypasses the root-level resolution error
+    id 'com.android.application' version '8.4.0'
+}
+
+android {
+    namespace 'com.example.bluestackstvmode'
+    compileSdk 33
+
+    defaultConfig {
+        applicationId "com.example.bluestackstvmode"
+        minSdk 28
+        targetSdk 33
+        versionCode 1
+        versionName "1.0"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+dependencies {
+    // Crucial: compileOnly ensures the framework isn't bundled into your APK
+    compileOnly files('libs/api-82.jar')
+}

@@ -1,0 +1,25 @@
+# Built artifacts and compilation targets
+*.apk
+*.aar
+*.jar
+*.bundle
+build/
+app/build/
+
+# Android Studio / IntelliJ IDE configurations
+.idea/
+*.iml
+.gradle/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+cmakeBuild/
+
+# Operating System specific files
+*.DS_Store
+Thumbs.db
+
+# Log files and crash summaries
+*.log
+!app/libs/api-82.jar

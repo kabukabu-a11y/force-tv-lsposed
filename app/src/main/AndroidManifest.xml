@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.example.bluestackstvmode">
+
+    <application
+        android:allowBackup="true"
+        android:label="BlueStacks TV Mode Module"
+        android:supportsRtl="true">
+
+        <!-- Tells LSPosed this is an Xposed module -->
+        <meta-data
+            android:name="xposedmodule"
+            android:value="true" />
+
+        <!-- Description inside the LSPosed Manager app -->
+        <meta-data
+            android:name="xposeddescription"
+            android:value="Spoofs system properties and features to trick apps into Android TV mode." />
+
+        <!-- Minimum Xposed API version required -->
+        <meta-data
+            android:name="xposedminversion"
+            android:value="82" />
+            
+    </application>
+</manifest>
