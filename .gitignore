@@ -22,7 +22,8 @@ Thumbs.db
 
 # Log files and crash summaries
 *.log
-!app/libs/api-82.jar!gradle/wrapper/gradle-wrapper.jar
+!app/libs/api-82.jar
+!gradle/wrapper/gradle-wrapper.jar
 # signing material never goes in the repo
 *.jks
 *.keystore
