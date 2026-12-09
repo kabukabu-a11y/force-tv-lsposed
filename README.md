@@ -28,7 +28,7 @@ This fork keeps the original behaviour and makes it work on Android 17 and curre
 
 Requirements: Android 9–17, root with Zygisk, LSPosed 1.x (legacy) or Vector 2.1+ / LSPosed 2.x (modern).
 
-Note: tested by building only; not yet verified on a real Android 17 device.
+Note: confirmed working on a real device (v2.0.0).
 
 ---
 
@@ -46,4 +46,4 @@ Note: tested by building only; not yet verified on a real Android 17 device.
 - `hasSystemFeature(String, int)` もフック、マルチタッチ系も false
 - アプリIDを `io.github.kabukabu.bstvmode` に変更（元の APK とは署名が違うので、使っていた場合は先にアンインストール）
 - 上流でコミットされていた署名鍵（`keys/`）を削除
-- 実機（Android 17）では未検証
+- 実機で動作確認済み（v2.0.0）
