@@ -1,4 +1,7 @@
-# BlueStacks TV Mode (LSPosed) — Android 17 fork
+# Force TV for LSPosed
+
+**No root?** Use [Force TV Patches for Morphe](https://github.com/kabukabu-a11y/force-tv-patches) instead — it patches the app itself and works without root or a bootloader unlock.
+
 
 Fork of [1-AlenToma/bluestacks_tv_mode_lsposed](https://github.com/1-AlenToma/bluestacks_tv_mode_lsposed).
 Makes the apps you tick in the module scope load their Android TV (Leanback) UI.
@@ -20,7 +23,7 @@ This fork keeps the original behaviour and makes it work on Android 17 and curre
 ## Use
 
 1. Install the APK from Releases.
-2. LSPosed / Vector → Modules → **BlueStacks TV Mode (A17)** → enable, tick only the apps you want in TV mode (not system components).
+2. LSPosed / Vector → Modules → **Force TV (LSPosed)** → enable, tick only the apps you want in TV mode (not system components).
 3. Force stop the app and open it. A "TV Mode Activated" toast confirms the hook. Logs are tagged `BSTVMode`.
 
 Requirements: Android 9–17, root with Zygisk, LSPosed 1.x (legacy) or Vector 2.1+ / LSPosed 2.x (modern).
@@ -30,6 +33,8 @@ Note: tested by building only; not yet verified on a real Android 17 device.
 ---
 
 # 日本語
+
+**root化していない端末では** [Force TV Patches（Morphe用）](https://github.com/kabukabu-a11y/force-tv-patches) を使ってください。アプリ自体にパッチを当てるので、root もブートローダー解除も不要です。
 
 [1-AlenToma/bluestacks_tv_mode_lsposed](https://github.com/1-AlenToma/bluestacks_tv_mode_lsposed) のフォーク。スコープで選んだアプリに Android TV（Leanback）版の UI を読み込ませる LSPosed モジュールを、Android 17 と今の Xposed フレームワークで動くようにしたもの。
 

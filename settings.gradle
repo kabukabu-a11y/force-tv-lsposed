@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "bluestacks_tv_mode_lsposed"
+rootProject.name = "force-tv-lsposed"
 include ':app'

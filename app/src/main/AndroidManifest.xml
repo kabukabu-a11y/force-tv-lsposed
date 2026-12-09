@@ -3,7 +3,7 @@
 
     <application
         android:allowBackup="false"
-        android:label="BlueStacks TV Mode (A17)"
+        android:label="Force TV (LSPosed)"
         android:supportsRtl="true">
 
         <!-- Legacy Xposed (API 82). Modern frameworks read
