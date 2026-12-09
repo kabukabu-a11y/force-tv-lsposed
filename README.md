@@ -28,7 +28,7 @@ This fork keeps the original behaviour and makes it work on Android 17 and curre
 
 Requirements: Android 9–17, root with Zygisk, LSPosed 1.x (legacy) or Vector 2.1+ / LSPosed 2.x (modern).
 
-Note: confirmed working on a real device (v2.0.0).
+Note: confirmed working on OnePlus Pad 4 (Android 17) with v2.0.0.
 
 ---
 
@@ -46,4 +46,4 @@ Note: confirmed working on a real device (v2.0.0).
 - `hasSystemFeature(String, int)` もフック、マルチタッチ系も false
 - アプリIDを `io.github.kabukabu.bstvmode` に変更（元の APK とは署名が違うので、使っていた場合は先にアンインストール）
 - 上流でコミットされていた署名鍵（`keys/`）を削除
-- 実機で動作確認済み（v2.0.0）
+- OnePlus Pad 4（Android 17）で動作確認済み（v2.0.0）
