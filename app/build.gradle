@@ -1,29 +1,50 @@
 plugins {
-    // Explicitly declaring the version here bypasses the root-level resolution error
-    id 'com.android.application' version '8.4.0'
+    id 'com.android.application'
 }
 
 android {
     namespace 'com.example.bluestackstvmode'
-    compileSdk 33
+    compileSdk 37
 
     defaultConfig {
-        applicationId "com.example.bluestackstvmode"
+        // Own id so it installs beside / instead of the upstream APK
+        // (signed with a different key).
+        applicationId "io.github.kabukabu.bstvmode"
         minSdk 28
-        targetSdk 33
-        versionCode 1
-        versionName "1.0"
+        targetSdk 37
+        versionCode 20
+        versionName "2.0.0"
     }
 
     buildTypes {
         release {
+            // Entry classes are looked up by name from xposed_init and
+            // META-INF/xposed/java_init.list, so no shrinking.
             minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+
+    packaging {
+        resources {
+            merges += "META-INF/xposed/*"
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
     }
 }
 
 dependencies {
-    // Crucial: compileOnly ensures the framework isn't bundled into your APK
+    // Legacy rovo89 API 82 (LSPosed 1.x, Vector legacy bridge)
     compileOnly files('libs/api-82.jar')
+    // Modern libxposed API 101/102 (Vector 2.1+, LSPosed 2.x, Android 17)
+    compileOnly 'io.github.libxposed:api:102.0.0'
+    compileOnly 'androidx.annotation:annotation:1.9.1'
 }

@@ -1,29 +1,44 @@
-# BlueStacks TV Mode (LSPosed Module)
+# BlueStacks TV Mode (LSPosed) — Android 17 fork
 
-An advanced LSPosed framework module that tricks specific apps into running their native Android TV (Leanback) layouts on phone or tablet emulators. It works perfectly on BlueStacks instances running Android 9 (Pie) or Android 11+ managed with Magisk Kitsune.
+Fork of [1-AlenToma/bluestacks_tv_mode_lsposed](https://github.com/1-AlenToma/bluestacks_tv_mode_lsposed).
+Makes the apps you tick in the module scope load their Android TV (Leanback) UI.
+This fork keeps the original behaviour and makes it work on Android 17 and current Xposed frameworks.
 
-## Description
-This module targets apps individually using LSPosed's built-in application scope selection. When an app is selected, the module dynamically intercepts its memory queries to fake an Android TV environment (`ro.build.characteristics=tv`, `android.software.leanback`, etc.). 
+## What changed from upstream
 
-It also strips away touchscreen definitions in-memory, forcing the app to load its widescreen television user interface. A floating banner stating `"TV Mode Activated"` will briefly appear at the bottom of the screen when the target app opens to confirm the hook is working.
+- **Android 17:** `Build.CHARACTERISTICS` is a static final field, and apps targeting SDK 37 reject writing it via reflection (`IllegalAccessException`). The module now tries a normal write, then clears the FINAL flag on the reflected field and retries. If both fail, the `SystemProperties` hook (`ro.build.characteristics=tv`) still applies.
+- **Two entry points in one APK:**
+  - Modern libxposed API 101/102 (`META-INF/xposed/java_init.list`) for **Vector 2.1+ / LSPosed 2.x**, the frameworks that run on Android 17.
+  - Legacy Xposed API 82 (`assets/xposed_init`) for LSPosed 1.x (e.g. BlueStacks). Only one of them installs hooks per process.
+- **Real TV resources:** `ResourcesImpl.updateConfiguration` is hooked so resource selection uses the `-television` qualifiers, not only what `getConfiguration()` reports. The patched configuration is a copy; the caller's object is not modified.
+- `hasSystemFeature(String, int)` is hooked as well as `hasSystemFeature(String)`; multitouch / faketouch features report false together with touchscreen.
+- Hooks only the first package of each process; the toast shows once, in the main process.
+- New application id `io.github.kabukabu.bstvmode`, so it is not confused with the upstream APK (different signing key). Uninstall the upstream module first if you used it.
+- The signing key that was committed upstream (`keys/`) is removed; release APKs are signed with a private key.
+- Build: AGP 9.2, compile/target SDK 37, Java 21, GitHub Actions CI.
+
+## Use
+
+1. Install the APK from Releases.
+2. LSPosed / Vector → Modules → **BlueStacks TV Mode (A17)** → enable, tick only the apps you want in TV mode (not system components).
+3. Force stop the app and open it. A "TV Mode Activated" toast confirms the hook. Logs are tagged `BSTVMode`.
+
+Requirements: Android 9–17, root with Zygisk, LSPosed 1.x (legacy) or Vector 2.1+ / LSPosed 2.x (modern).
+
+Note: tested by building only; not yet verified on a real Android 17 device.
 
 ---
 
-## How to Use the APK
+# 日本語
 
-### 1. Install the Module
-Drag and drop `app-release` file directly into your running BlueStacks instance to install it.
+[1-AlenToma/bluestacks_tv_mode_lsposed](https://github.com/1-AlenToma/bluestacks_tv_mode_lsposed) のフォーク。スコープで選んだアプリに Android TV（Leanback）版の UI を読み込ませる LSPosed モジュールを、Android 17 と今の Xposed フレームワークで動くようにしたもの。
 
-### 2. Verify Your Root Environment
-Open your **Magisk Kitsune** app, tap the gear icon (Settings), and ensure that **Zygisk** is toggled **ON**. If you had to turn it on, restart BlueStacks completely.
+主な変更
 
-### 3. Activate and Set App Scope
-1. Open the **LSPosed Manager** app on your emulator.
-2. Tap the **Modules** tab (the puzzle piece icon at the bottom).
-3. Tap **BlueStacks TV Mode** and toggle the **Enable module** switch to ON.
-4. From the list below the toggle, check the boxes **only** next to the specific apps you want to force into TV mode. Do not enable it for system components.
-
-### 4. Restart and Run
-1. Go to BlueStacks **Settings ➔ Apps ➔ See all apps**.
-2. Select your targeted app and click **Force Stop**.
-3. Launch the app. You will see the `"TV Mode Activated"` pop up, and the app will load its official Android TV layout.
+- Android 17 対策：SDK 37 対象アプリでは static final の `Build.CHARACTERISTICS` を書き換えられない。通常の書き込み → FINAL フラグを外して再試行 → だめなら `ro.build.characteristics` の SystemProperties フックで補う
+- 新しい libxposed API 101/102（Vector 2.1+ / LSPosed 2.x）と旧 API 82（LSPosed 1.x、BlueStacks）の両方に対応。1プロセスでフックは1回だけ
+- `ResourcesImpl.updateConfiguration` をフックし、リソース選択自体を `-television` に（設定はコピーを書き換え）
+- `hasSystemFeature(String, int)` もフック、マルチタッチ系も false
+- アプリIDを `io.github.kabukabu.bstvmode` に変更（元の APK とは署名が違うので、使っていた場合は先にアンインストール）
+- 上流でコミットされていた署名鍵（`keys/`）を削除
+- 実機（Android 17）では未検証

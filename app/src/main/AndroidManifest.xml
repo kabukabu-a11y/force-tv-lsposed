@@ -1,26 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.example.bluestackstvmode">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
-        android:allowBackup="true"
-        android:label="BlueStacks TV Mode Module"
+        android:allowBackup="false"
+        android:label="BlueStacks TV Mode (A17)"
         android:supportsRtl="true">
 
-        <!-- Tells LSPosed this is an Xposed module -->
+        <!-- Legacy Xposed (API 82). Modern frameworks read
+             META-INF/xposed/java_init.list instead. -->
         <meta-data
             android:name="xposedmodule"
             android:value="true" />
-
-        <!-- Description inside the LSPosed Manager app -->
         <meta-data
             android:name="xposeddescription"
-            android:value="Spoofs system properties and features to trick apps into Android TV mode." />
-
-        <!-- Minimum Xposed API version required -->
+            android:value="Makes selected apps load their Android TV (Leanback) UI. Android 9 to 17, legacy and modern Xposed API." />
         <meta-data
             android:name="xposedminversion"
             android:value="82" />
-            
+
     </application>
 </manifest>

@@ -2,119 +2,126 @@ package com.example.bluestackstvmode;
 
 import android.app.Application;
 import android.app.UiModeManager;
-import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
-import android.os.Build;
-import android.os.Handler;
-import android.os.Looper;
-import android.widget.Toast;
+
+import java.lang.reflect.Method;
+
 import de.robv.android.xposed.IXposedHookLoadPackage;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
 import de.robv.android.xposed.callbacks.XC_LoadPackage.LoadPackageParam;
 
+/**
+ * Legacy entry (rovo89 Xposed API 82): LSPosed 1.x (e.g. BlueStacks) and
+ * frameworks that still run legacy modules. Modern frameworks use
+ * {@link ModernEntry}. Must not reference io.github.libxposed classes.
+ */
 public class XposedInit implements IXposedHookLoadPackage {
+
+    private static void log(String msg) {
+        XposedBridge.log(TvSpoof.TAG + ": " + msg);
+    }
 
     @Override
     public void handleLoadPackage(final LoadPackageParam lpparam) throws Throwable {
-        XposedBridge.log("BlueStacks TV Mode injecting into: " + lpparam.packageName);
+        if (!lpparam.isFirstApplication) return;
+        if (!TvSpoof.claim()) return;
+        final String process = lpparam.processName;
+        log("injecting into " + lpparam.packageName + " (" + process + ")");
 
-        // 1. Toast Notification Hook (Fires right as the app finishes inflating its context)
+        // 1. Build.CHARACTERISTICS (Android 17-safe attempt)
+        log("Build.CHARACTERISTICS: " + TvSpoof.setBuildCharacteristics());
+
+        // 2. SystemProperties.get(...)
         try {
-            XposedHelpers.findAndHookMethod(Application.class, "onCreate", new XC_MethodHook() {
+            Class<?> sp = XposedHelpers.findClass("android.os.SystemProperties", null);
+            XC_MethodHook h = new XC_MethodHook() {
                 @Override
-                protected void afterHookedMethod(MethodHookParam param) throws Throwable {
-                    final Application app = (Application) param.thisObject;
-
-                    // Safely run on the main UI thread to prevent layout thread crashes
-                    new Handler(Looper.getMainLooper()).post(new Runnable() {
-                        @Override
-                        public void run() {
-                            CharSequence appName = app.getPackageManager().getApplicationLabel(app.getApplicationInfo());
-                            Toast.makeText(app, "TV Mode Activated for " + appName, Toast.LENGTH_LONG).show();
-                        }
-                    });
-                }
-            });
-        } catch (Throwable t) {
-            XposedBridge.log("Notification toast hook error: " + t.getMessage());
-        }
-
-        // 2. Android 11+ Field - Safely wrapped so it won't crash on Android Pie (API 28)
-        try {
-            XposedHelpers.setStaticObjectField(Build.class, "CHARACTERISTICS", "tv");
-        } catch (Throwable t) {
-            XposedBridge.log("Skipping Build.CHARACTERISTICS (Not supported on Pie)");
-        }
-
-        // 3. Intercept SystemProperties.get() matching "ro.build.characteristics"
-        try {
-            Class<?> systemProperties = XposedHelpers.findClass("android.os.SystemProperties", lpparam.classLoader);
-            XC_MethodHook propHook = new XC_MethodHook() {
-                @Override
-                protected void beforeHookedMethod(MethodHookParam param) throws Throwable {
-                    if ("ro.build.characteristics".equals(param.args[0])) {
-                        param.setResult("tv");
-                    }
+                protected void beforeHookedMethod(MethodHookParam p) {
+                    String v = TvSpoof.spoofProp(p.args[0]);
+                    if (v != null) p.setResult(v);
                 }
             };
-            XposedHelpers.findAndHookMethod(systemProperties, "get", String.class, propHook);
-            XposedHelpers.findAndHookMethod(systemProperties, "get", String.class, String.class, propHook);
+            XposedHelpers.findAndHookMethod(sp, "get", String.class, h);
+            XposedHelpers.findAndHookMethod(sp, "get", String.class, String.class, h);
         } catch (Throwable t) {
-            XposedBridge.log("SystemProperties hook error: " + t.getMessage());
+            log("SystemProperties hook error: " + t);
         }
 
-        // 4. Intercept UiModeManager system configuration service calls
+        // 3. UiModeManager.getCurrentModeType()
         try {
             XposedHelpers.findAndHookMethod(UiModeManager.class, "getCurrentModeType", new XC_MethodHook() {
                 @Override
-                protected void afterHookedMethod(MethodHookParam param) throws Throwable {
-                    param.setResult(Configuration.UI_MODE_TYPE_TELEVISION);
+                protected void beforeHookedMethod(MethodHookParam p) {
+                    p.setResult(Configuration.UI_MODE_TYPE_TELEVISION);
                 }
             });
         } catch (Throwable t) {
-            XposedBridge.log("UiModeManager hook error: " + t.getMessage());
+            log("UiModeManager hook error: " + t);
         }
 
-        // 5. Override active configuration layout blocks
+        // 4. ResourcesImpl.updateConfiguration: makes resource selection use
+        //    -television qualifiers, not only what getConfiguration reports.
+        try {
+            Class<?> impl = XposedHelpers.findClass("android.content.res.ResourcesImpl", null);
+            int n = 0;
+            for (Method m : impl.getDeclaredMethods()) {
+                if (!m.getName().equals("updateConfiguration")) continue;
+                Class<?>[] pt = m.getParameterTypes();
+                if (pt.length == 0 || pt[0] != Configuration.class) continue;
+                XposedBridge.hookMethod(m, new XC_MethodHook() {
+                    @Override
+                    protected void beforeHookedMethod(MethodHookParam p) {
+                        if (p.args[0] != null) p.args[0] = TvSpoof.patchedCopy((Configuration) p.args[0]);
+                    }
+                });
+                n++;
+            }
+            log("ResourcesImpl.updateConfiguration hooks: " + n);
+        } catch (Throwable t) {
+            log("ResourcesImpl hook error: " + t);
+        }
+
+        // 5. Resources.getConfiguration() (safety net)
         try {
             XposedHelpers.findAndHookMethod(Resources.class, "getConfiguration", new XC_MethodHook() {
                 @Override
-                protected void afterHookedMethod(MethodHookParam param) throws Throwable {
-                    Configuration config = (Configuration) param.getResult();
-                    if (config != null) {
-                        config.uiMode = (config.uiMode & ~Configuration.UI_MODE_TYPE_MASK) | Configuration.UI_MODE_TYPE_TELEVISION;
-                        config.touchscreen = Configuration.TOUCHSCREEN_NOTOUCH;
-                        config.navigation = Configuration.NAVIGATION_DPAD;
-                        param.setResult(config);
-                    }
+                protected void afterHookedMethod(MethodHookParam p) {
+                    TvSpoof.patchInPlace((Configuration) p.getResult());
                 }
             });
         } catch (Throwable t) {
-            XposedBridge.log("Resources Configuration hook error: " + t.getMessage());
+            log("Resources hook error: " + t);
         }
 
-        // 6. Spoof System Package Manager features
+        // 6. PackageManager features
         try {
-            Class<?> packageManagerClass = XposedHelpers.findClass("android.app.ApplicationPackageManager", lpparam.classLoader);
-            XposedHelpers.findAndHookMethod(packageManagerClass, "hasSystemFeature", String.class, new XC_MethodHook() {
+            Class<?> apm = XposedHelpers.findClass("android.app.ApplicationPackageManager", null);
+            XC_MethodHook h = new XC_MethodHook() {
                 @Override
-                protected void beforeHookedMethod(MethodHookParam param) throws Throwable {
-                    String featureName = (String) param.args[0];
-                    if ("android.software.leanback".equals(featureName) ||
-                            "android.software.leanback_only".equals(featureName) ||
-                            "android.hardware.type.television".equals(featureName)) {
-                        param.setResult(true);
-                    }
-                    if ("android.hardware.touchscreen".equals(featureName)) {
-                        param.setResult(false);
-                    }
+                protected void beforeHookedMethod(MethodHookParam p) {
+                    Boolean v = TvSpoof.spoofFeature(p.args[0]);
+                    if (v != null) p.setResult(v);
+                }
+            };
+            XposedHelpers.findAndHookMethod(apm, "hasSystemFeature", String.class, h);
+            XposedHelpers.findAndHookMethod(apm, "hasSystemFeature", String.class, int.class, h);
+        } catch (Throwable t) {
+            log("PackageManager hook error: " + t);
+        }
+
+        // 7. Confirmation toast
+        try {
+            XposedHelpers.findAndHookMethod(Application.class, "onCreate", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam p) {
+                    TvSpoof.toastOnce((Application) p.thisObject, process);
                 }
             });
         } catch (Throwable t) {
-            XposedBridge.log("PackageManager hook error: " + t.getMessage());
+            log("toast hook error: " + t);
         }
     }
 }
