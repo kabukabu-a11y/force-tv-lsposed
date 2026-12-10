@@ -112,7 +112,25 @@ public class XposedInit implements IXposedHookLoadPackage {
             log("PackageManager hook error: " + t);
         }
 
-        // 7. Confirmation toast
+        // 7. No default focus highlight (as on real TV builds)
+        try {
+            Method m = TvSpoof.focusHighlightMethod();
+            if (m != null) {
+                XposedBridge.hookMethod(m, new XC_MethodHook() {
+                    @Override
+                    protected void beforeHookedMethod(MethodHookParam p) {
+                        p.setResult(Boolean.FALSE);
+                    }
+                });
+                log("focus highlight hook: ok");
+            } else {
+                log("focus highlight hook: method not found");
+            }
+        } catch (Throwable t) {
+            log("focus highlight hook error: " + t);
+        }
+
+        // 8. Confirmation toast
         try {
             XposedHelpers.findAndHookMethod(Application.class, "onCreate", new XC_MethodHook() {
                 @Override

@@ -8,6 +8,7 @@ import android.os.Looper;
 import android.widget.Toast;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 
 /**
@@ -104,6 +105,23 @@ final class TvSpoof {
                         + second.getClass().getSimpleName() + "); relying on SystemProperties hook";
             }
         }
+    }
+
+    /**
+     * View.isDefaultFocusHighlightNeeded(Drawable, Drawable) (private). Real
+     * TV builds turn the default focus highlight off with
+     * config_useDefaultFocusHighlight=false; phones such as Pixel leave it
+     * on, so apps forced into TV mode get a yellow-green box around the
+     * focused view. Hooking this to return false hides it like on a TV.
+     */
+    static Method focusHighlightMethod() {
+        for (Method m : android.view.View.class.getDeclaredMethods()) {
+            if (m.getName().equals("isDefaultFocusHighlightNeeded")
+                    && m.getReturnType() == boolean.class) {
+                return m;
+            }
+        }
+        return null;
     }
 
     /** Small confirmation toast, once per process, main process only. */

@@ -114,7 +114,20 @@ public class ModernEntry extends XposedModule {
             warn("PackageManager hook error", t);
         }
 
-        // 7. Confirmation toast
+        // 7. No default focus highlight (as on real TV builds)
+        try {
+            Method m = TvSpoof.focusHighlightMethod();
+            if (m != null) {
+                hook(m).intercept(chain -> Boolean.FALSE);
+                info("focus highlight hook: ok");
+            } else {
+                info("focus highlight hook: method not found");
+            }
+        } catch (Throwable t) {
+            warn("focus highlight hook error", t);
+        }
+
+        // 8. Confirmation toast
         try {
             hook(Application.class.getDeclaredMethod("onCreate")).intercept(chain -> {
                 Object r = chain.proceed();
