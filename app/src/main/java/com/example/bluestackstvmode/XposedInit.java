@@ -1,5 +1,6 @@
 package com.example.bluestackstvmode;
 
+import android.app.Activity;
 import android.app.Application;
 import android.app.UiModeManager;
 import android.content.res.Configuration;
@@ -130,7 +131,26 @@ public class XposedInit implements IXposedHookLoadPackage {
             log("focus highlight hook error: " + t);
         }
 
-        // 8. Confirmation toast
+        // 8. Fullscreen: hide the status bar and navigation bar (TVs have none)
+        try {
+            XposedHelpers.findAndHookMethod(Activity.class, "onResume", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam p) {
+                    TvSpoof.hideSystemBars(p.thisObject);
+                }
+            });
+            XposedHelpers.findAndHookMethod(Activity.class, "onWindowFocusChanged", boolean.class, new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam p) {
+                    if (Boolean.TRUE.equals(p.args[0])) TvSpoof.hideSystemBars(p.thisObject);
+                }
+            });
+            log("fullscreen hooks: ok");
+        } catch (Throwable t) {
+            log("fullscreen hook error: " + t);
+        }
+
+        // 9. Confirmation toast
         try {
             XposedHelpers.findAndHookMethod(Application.class, "onCreate", new XC_MethodHook() {
                 @Override

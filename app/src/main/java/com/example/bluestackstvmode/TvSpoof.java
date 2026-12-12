@@ -1,10 +1,15 @@
 package com.example.bluestackstvmode;
 
+import android.app.Activity;
 import android.app.Application;
 import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.widget.Toast;
 
 import java.lang.reflect.Field;
@@ -122,6 +127,37 @@ final class TvSpoof {
             }
         }
         return null;
+    }
+
+    /**
+     * Hide the status bar (clock) and navigation bar, like a TV that has
+     * none. Sticky: a swipe from the edge shows them briefly, then they
+     * hide again. Called on resume and whenever the window regains focus,
+     * because dialogs, the keyboard or the app itself can bring them back.
+     */
+    @SuppressWarnings("deprecation")
+    static void hideSystemBars(Object obj) {
+        if (!(obj instanceof Activity)) return;
+        try {
+            Window w = ((Activity) obj).getWindow();
+            if (w == null) return;
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowInsetsController c = w.getInsetsController();
+                if (c != null) {
+                    c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    c.hide(WindowInsets.Type.systemBars());
+                    return;
+                }
+            }
+            w.getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                            | View.SYSTEM_UI_FLAG_FULLSCREEN
+                            | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+        } catch (Throwable ignored) {
+        }
     }
 
     /** Small confirmation toast, once per process, main process only. */

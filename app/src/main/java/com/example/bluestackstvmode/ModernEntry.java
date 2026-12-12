@@ -1,5 +1,6 @@
 package com.example.bluestackstvmode;
 
+import android.app.Activity;
 import android.app.Application;
 import android.app.UiModeManager;
 import android.content.res.Configuration;
@@ -127,7 +128,24 @@ public class ModernEntry extends XposedModule {
             warn("focus highlight hook error", t);
         }
 
-        // 8. Confirmation toast
+        // 8. Fullscreen: hide the status bar and navigation bar (TVs have none)
+        try {
+            hook(Activity.class.getDeclaredMethod("onResume")).intercept(chain -> {
+                Object r = chain.proceed();
+                TvSpoof.hideSystemBars(chain.getThisObject());
+                return r;
+            });
+            hook(Activity.class.getDeclaredMethod("onWindowFocusChanged", boolean.class)).intercept(chain -> {
+                Object r = chain.proceed();
+                if (Boolean.TRUE.equals(chain.getArg(0))) TvSpoof.hideSystemBars(chain.getThisObject());
+                return r;
+            });
+            info("fullscreen hooks: ok");
+        } catch (Throwable t) {
+            warn("fullscreen hook error", t);
+        }
+
+        // 9. Confirmation toast
         try {
             hook(Application.class.getDeclaredMethod("onCreate")).intercept(chain -> {
                 Object r = chain.proceed();
